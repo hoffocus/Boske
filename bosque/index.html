@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bosque">
+<link rel="apple-touch-icon" href="icon.png">
+<style>:root{padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}body{margin:0}*{box-sizing:border-box}</style>
+<title>Rutina del bosque</title>
+<meta name="claude:search" content="Rutina de calistenia en el bosque con días A, B y C. Marcas series, anotas tu mejor serie y ves la vez anterior. Incluye guía de comida.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* una columna: elegir día, marcar series, guardar */
+:root{--bg:#e9efe6;--card:#fbfdf9;--fg:#17261c;--mut:#526457;--line:#c3d0c0;--acc:#1f6b3f;--on:#fff;--sun:#d99a16}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a13;--card:#18261d;--fg:#e8f0e6;--mut:#9db3a2;--line:#2f4536;--acc:#7fd29a;--on:#0f1a13;--sun:#f0bd4a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a13;--card:#18261d;--fg:#e8f0e6;--mut:#9db3a2;--line:#2f4536;--acc:#7fd29a;--on:#0f1a13;--sun:#f0bd4a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+h1{font:400 2rem/1.1 "Alfa Slab One",Georgia,serif;margin:0 0 4px;color:var(--acc)}
+h2{font:400 1.15rem "Alfa Slab One",Georgia,serif;margin:28px 0 8px}
+p{margin:0 0 12px;color:var(--mut)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:999px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.ex{background:var(--card);border-radius:14px;padding:14px;margin-top:10px}
+.ex b{display:block;font-size:1.05rem}
+.ex small{color:var(--mut)}
+.sets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.sets button{width:44px}
+label{display:flex;align-items:center;gap:8px;font-size:.9rem}
+input{width:80px;min-height:40px;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:0 8px}
+#save{width:100%;margin-top:16px;background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+#msg{min-height:1.4em;margin-top:8px}
+#edit{margin-top:10px;padding:0 18px}
+#notes{white-space:pre-wrap}
+.ex input.wide,textarea{width:100%;box-sizing:border-box}
+textarea{min-height:190px;font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:8px}
+.ex label{margin-top:8px}
+.del,.add{padding:0 16px;margin-top:10px}
+</style>
+</head><body>
+<main>
+<h1>Rutina del bosque</h1>
+<p>6 días: A, B, C, A, B, C y uno de descanso. Calienta 10 min, descansa 2 entre series y deja 1 o 2 reps en el tanque.</p>
+<div class="tabs" id="tabs"></div>
+<button id="edit">Editar</button>
+<div id="list"></div>
+<button id="save">Guardar entrenamiento</button>
+<p id="msg" role="status">Cargando tu historial…</p>
+<h2>Horarios y comida</h2>
+<div id="notes"></div>
+</main>
+<script>
+const D={A:["Jalar",[["Dominadas",6,"6 series de 3"],["Remo en barra baja",4,"8 a 12"],["Elevación de rodillas",4,"10"],["Cargar tronco",4,"4 vueltas"]]],
+B:["Piernas",[["Pistols",4,"6 por pierna"],["Desplantes",4,"12"],["Levantar tronco",4,"10"],["Sprints en subida",6,"15 segundos"]]],
+C:["Empujar",[["Fondos",4,"6 a 10"],["Flexiones",4,"15"],["Flexiones en pica",4,"8"],["Plancha",3,"40 segundos"]]]};
+const NOTES="09:00 entreno en ayunas\nDesayuno: 3 huevos, 3 tortillas, fruta, leche\n12:30 colación: yogur bebible, plátano, cacahuates\n15:00 comida: pechuga o bistec, arroz, verduras, aguacate\n20:30 cena: atún o panela, tostadas, jitomate, frijoles de olla\n\nAgua antes y durante. Si hay mareo o temblor, para y come algo.";
+let notes=NOTES,editing=false;
+try{const p=JSON.parse(localStorage.getItem("plan"));if(p){Object.assign(D,p.D);notes=p.notes}}catch(e){}
+const savePlan=()=>{try{localStorage.setItem("plan",JSON.stringify({D,notes}))}catch(e){$("msg").textContent="No se pudo guardar el cambio."}};
+const $=id=>document.getElementById(id), el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+const today=()=>new Date().toLocaleDateString("en-CA");
+let day="A",hist={},col=null,draft={};
+try{draft=JSON.parse(localStorage.getItem("draft"))||{}}catch(e){}
+try{hist=JSON.parse(localStorage.getItem("hist"))||{}}catch(e){}
+const keep=()=>{try{localStorage.setItem("draft",JSON.stringify(draft))}catch(e){}};
+function cur(){const k=today()+"_"+day;return draft[k]||(draft[k]=JSON.parse(JSON.stringify(hist[k]||{date:today(),day,ex:{}})))}
+function field(text,value,on,type){const l=el("label",text),i=el("input");i.type=type||"text";if(type){i.min=1;i.max=12}else i.className="wide";i.value=value;i.oninput=()=>{on(i.value);savePlan()};l.append(i);return l}
+function editor(){
+ const items=D[day][1], top=el("div");top.className="ex";top.append(field("Nombre del día",D[day][0],v=>D[day][0]=v));
+ const boxes=items.map((x,i)=>{const b=el("div");b.className="ex";const d=el("button","Quitar");d.className="del";d.onclick=()=>{items.splice(i,1);savePlan();render()};
+  b.append(field("Ejercicio",x[0],v=>x[0]=v),field("Series",x[1],v=>x[1]=Math.min(12,Math.max(1,parseInt(v)||1)),"number"),field("Meta",x[2],v=>x[2]=v),d);return b});
+ const add=el("button","Agregar ejercicio");add.className="add";add.onclick=()=>{items.push(["Nuevo ejercicio",3,"10"]);savePlan();render()};
+ const n=el("textarea");n.value=notes;n.setAttribute("aria-label","Horarios y comida");n.oninput=()=>{notes=n.value;savePlan()};
+ $("list").replaceChildren(top,...boxes,add);$("notes").replaceChildren(n);
+}
+function render(){
+ $("tabs").replaceChildren(...Object.keys(D).map(k=>{const b=el("button",k+" · "+D[k][0]);b.setAttribute("aria-pressed",k===day);b.onclick=()=>{day=k;render()};return b}));
+ $("edit").textContent=editing?"Listo":"Editar";$("save").hidden=editing;
+ if(editing)return editor();
+ $("notes").textContent=notes;
+ const s=cur(), prev=Object.values(hist).filter(h=>h.day===day&&h.date<today()).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ $("list").replaceChildren(...D[day][1].map(([n,sets,goal])=>{
+  const v=s.ex[n]||(s.ex[n]={done:0,best:""}), box=el("div");box.className="ex";
+  const p=prev&&prev.ex[n];
+  const row=el("div");row.className="sets";
+  for(let i=1;i<=sets;i++){const b=el("button",String(i));b.setAttribute("aria-label","Serie "+i+" de "+n);b.setAttribute("aria-pressed",i<=v.done);
+   b.onclick=()=>{v.done=v.done===i?i-1:i;keep();[...row.children].forEach((c,j)=>c.setAttribute("aria-pressed",j<v.done))};row.append(b)}
+  const l=el("label","Mejor serie"), inp=el("input");inp.type="number";inp.min=0;inp.inputMode="numeric";inp.id="r-"+n;inp.value=v.best;
+  inp.oninput=()=>{v.best=inp.value;keep()};l.append(inp);
+  box.append(el("b",n),el("small","Meta: "+goal+(p&&p.best!==""?" · Última vez: "+p.best:"")),row,l);return box}));
+}
+$("save").onclick=async()=>{
+ const s=cur(),k=today()+"_"+day;hist[k]=JSON.parse(JSON.stringify(s));
+ try{localStorage.setItem("hist",JSON.stringify(hist))}catch(e){}
+ $("msg").textContent="Guardando…";
+ try{if(col){await col.doc(k).set(s);$("msg").textContent="Guardado. Un hachazo más."}else $("msg").textContent="Guardado en este teléfono."}
+ catch(e){$("msg").textContent="No se pudo sincronizar. Quedó en este navegador; intenta guardar otra vez."}
+};
+$("edit").onclick=()=>{editing=!editing;render()};
+render();
+(async()=>{
+ try{const db=await window.claude?.use("db"),u=await window.claude?.use("user"),id=db&&u&&await u.id();
+  if(id){col=db.collection("data/users/"+id);const q=await col.get();q.docs.forEach(d=>hist[d.id]=d.data());if(!editing)render()}
+  const n=Object.keys(hist).length;$("msg").textContent=n?n+" entrenamientos guardados.":"Aún no hay entrenamientos. Guarda el primero."
+ }catch(e){$("msg").textContent="No pude leer tu historial en línea."}
+})();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body></html>
